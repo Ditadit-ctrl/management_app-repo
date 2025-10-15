@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  COADMIN
+  BASIC
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String?     @unique
+  number       String?     @unique
+  username     String      @unique
+  password     String
+  perusahaan   Perusahaan? @relation(fields: [perusahaanId], references: [id], onDelete: SetNull)
+  perusahaanId String?
+  role         Role        @default(BASIC)
+  karyawan     Karyawan?
+  session      session[]
+  Otp          Otp[]
+}
+
+model session {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Karyawan {
+  id               String    @id @default(uuid())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String    @unique
+  lokasi           Lokasi?   @relation(fields: [lokasiId], references: [id], onDelete: SetNull)
+  lokasiId         String?
+  divisi           String
+  jabatan          String
+  name             String
+  jenis_kelamin    Boolean
+  tempat_lahir     String?
+  tanggal_lahir    DateTime?
+  status           Boolean?
+  anak             Int?
+  pendidikan       String?
+  alamat           String?
+  tanggal_menjabat DateTime
+  tanggal_masuk    DateTime
+}
+
+model Lokasi {
+  id           String     @id @default(uuid())
+  lokasi       String
+  perusahaan   Perusahaan @relation(fields: [perusahaanId], references: [id], onDelete: Cascade)
+  perusahaanId String
+  karyawan     Karyawan[]
+}
+
+model Perusahaan {
+  id         String   @id @default(uuid())
+  perusahaan String   @unique
+  lokasi     Lokasi[]
+  User       User[]
+}
